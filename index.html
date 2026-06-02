@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pico Cartridge</title>
+  <style>
+    :root {
+      --bg: #050807;
+      --panel: rgba(15, 21, 18, 0.88);
+      --panel-2: rgba(8, 13, 11, 0.94);
+      --line: rgba(102, 255, 159, 0.14);
+      --text: #f0fff5;
+      --muted: #8da59a;
+      --green: #67ffab;
+      --yellow: #ffd25e;
+      --red: #ff6675;
+      --blue: #6adfff;
+      --radius: 20px;
+      --shadow: 0 24px 50px rgba(0, 0, 0, 0.34);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(103, 255, 171, 0.14), transparent 28%),
+        linear-gradient(145deg, #040606 0%, #09100d 52%, #040605 100%);
+      padding: 18px;
+    }
+
+    .shell { max-width: 1360px; margin: 0 auto; display: grid; gap: 18px; }
+    .hero, .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+    }
+    .hero { padding: 24px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 8px; font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: 0.12em; }
+    .subtitle, .copy, .label { color: var(--muted); }
+    .topbar {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 18px;
+    }
+    .card { padding: 18px; }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+    .tab.active { border-color: rgba(103,255,171,0.28); box-shadow: inset 0 0 0 1px rgba(103,255,171,0.10); }
+    .status-row {
+      display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .status-row:last-child { border-bottom: 0; }
+    .stack, .inline-grid, .control-grid { display: grid; gap: 10px; }
+    .inline-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inline-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .control-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    input, select, textarea, button {
+      width: 100%; font: inherit; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08); color: var(--text);
+      background: var(--panel-2); padding: 12px 14px;
+    }
+    textarea {
+      min-height: 380px; resize: vertical;
+      font-family: "Consolas", "Courier New", monospace; line-height: 1.55;
+    }
+    button { cursor: pointer; font-weight: 700; transition: transform 0.18s ease, border-color 0.18s ease; }
+    button:hover { transform: translateY(-1px); border-color: rgba(103,255,171,0.28); }
+    .primary { background: linear-gradient(135deg, rgba(25, 88, 54, 0.95), rgba(10, 30, 19, 0.95)); }
+    .warning { background: linear-gradient(135deg, rgba(93, 76, 16, 0.95), rgba(35, 28, 8, 0.95)); }
+    .danger { background: linear-gradient(135deg, rgba(88, 20, 30, 0.95), rgba(33, 10, 14, 0.95)); }
+    .info { background: linear-gradient(135deg, rgba(17, 79, 98, 0.95), rgba(9, 27, 33, 0.95)); }
+    .ghost { background: rgba(8, 14, 11, 0.9); }
+    .panel-block {
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 18px; padding: 14px; background: rgba(7, 12, 10, 0.92);
+    }
+    .limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .limit-pill {
+      padding: 12px; border-radius: 14px; text-align: center;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+    }
+    .limit-pill.active {
+      border-color: rgba(103,255,171,0.28); color: #dffff0;
+      box-shadow: inset 0 0 0 1px rgba(103,255,171,0.12);
+    }
+    .log {
+      min-height: 72px; padding: 14px; border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.05); background: rgba(3, 8, 6, 0.96); color: #cde7d7;
+      white-space: pre-wrap;
+    }
+    .workspace, .picocut { display: none; }
+    .workspace.active, .picocut.active { display: grid; gap: 18px; }
+    @media (max-width: 980px) {
+      .topbar, .control-grid, .inline-grid.two, .inline-grid.three, .limits { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="hero">
+      <h1>Pico Cartridge</h1>
+      <p class="subtitle">Raspberry Pi Pico W Main Firmware</p>
+      <p class="copy">Web principal local con modulo de codigo y modulo opcional PICO-CUT dentro del mismo firmware.</p>
+      <div class="tabs">
+        <button class="tab active ghost" data-module="workspace">WORKSPACE</button>
+        <button class="tab ghost" data-module="picocut">PICO-CUT</button>
+      </div>
+    </section>
+
+    <section class="workspace active" id="workspacePanel">
+      <div class="topbar">
+        <aside class="card stack">
+          <div>
+            <h2>System</h2>
+            <div class="status-row"><span class="label">Machine</span><strong id="machineName">PICO-CARTRIDGE</strong></div>
+            <div class="status-row"><span class="label">State</span><strong id="machineState">idle</strong></div>
+            <div class="status-row"><span class="label">WiFi mode</span><strong id="networkMode">AP</strong></div>
+            <div class="status-row"><span class="label">IP</span><strong id="networkIp">192.168.4.1</strong></div>
+          </div>
+          <div class="panel-block">
+            <h2>User Code</h2>
+            <div class="status-row"><span class="label">Runner</span><strong id="userCodeState">idle</strong></div>
+            <div class="status-row"><span class="label">File</span><strong id="userCodeFile">user_code.py</strong></div>
+          </div>
+        </aside>
+
+        <section class="card stack">
+          <h2>MicroPython Workspace</h2>
+          <div class="control-grid">
+            <button class="primary" id="saveCodeBtn">SAVE CODE</button>
+            <button class="info" id="runCodeBtn">RUN CODE</button>
+            <button class="warning" id="stopCodeBtn">STOP CODE</button>
+            <button class="ghost" id="reloadCodeBtn">RELOAD</button>
+          </div>
+          <textarea id="codeEditor">print("Hola desde Pico Cartridge")
+
+for i in range(5):
+    if cartridge.should_stop():
+        print("Detenido desde la web")
+        break
+    print("Paso", i + 1)
+</textarea>
+          <div class="panel-block">
+            <h3>Output</h3>
+            <div class="log" id="codeOutput">Ready.</div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="picocut" id="picoCutPanel">
+      <div class="topbar">
+        <aside class="card stack">
+          <div>
+            <h2>Machine</h2>
+            <div class="status-row"><span class="label">State</span><strong id="stateText">idle</strong></div>
+            <div class="status-row"><span class="label">Feed position</span><strong id="feedPosition">0</strong></div>
+            <div class="status-row"><span class="label">Cut position</span><strong id="cutPosition">UNKNOWN</strong></div>
+            <div class="status-row"><span class="label">Steps/mm</span><strong id="stepsPerMmRead">80</strong></div>
+          </div>
+          <div class="panel-block">
+            <h2>Limits</h2>
+            <div class="limits">
+              <div class="limit-pill" id="openLimitPill">OPEN LIMIT</div>
+              <div class="limit-pill" id="closedLimitPill">CLOSED LIMIT</div>
+            </div>
+          </div>
+          <div class="panel-block">
+            <h2>Error</h2>
+            <div class="log" id="errorText">No active error.</div>
+          </div>
+        </aside>
+
+        <section class="stack">
+          <div class="card stack">
+            <h2>Cut Job</h2>
+            <div class="inline-grid three">
+              <div><div class="label">Length (mm)</div><input type="number" id="lengthMm" value="150" min="1" step="0.1" /></div>
+              <div><div class="label">Quantity</div><input type="number" id="quantity" value="10" min="1" step="1" /></div>
+              <div><div class="label">Feed speed</div><input type="number" id="speed" value="1000" min="100" step="50" /></div>
+            </div>
+            <div>
+              <div class="label">Material</div>
+              <select id="material">
+                <option>Cable</option>
+                <option>PTFE Tube</option>
+                <option>Silicone Hose</option>
+                <option>Heat Shrink</option>
+                <option selected>Custom</option>
+              </select>
+            </div>
+            <div class="control-grid">
+              <button class="primary" id="startBtn">START JOB</button>
+              <button class="warning" id="pauseBtn">PAUSE</button>
+              <button class="info" id="resumeBtn">RESUME</button>
+              <button class="danger" id="stopBtn">STOP</button>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <h2>Manual Feed Motor</h2>
+            <div class="inline-grid two">
+              <div><div class="label">Jog steps</div><input type="number" id="feedJogSteps" value="200" min="1" step="1" /></div>
+              <div><div class="label">Reset feed origin</div><button class="ghost" id="zeroFeedBtn">ZERO FEED</button></div>
+            </div>
+            <div class="control-grid">
+              <button class="info" id="feedBackBtn">FEED REVERSE</button>
+              <button class="primary" id="feedForwardBtn">FEED FORWARD</button>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <h2>Manual Cutter Motor</h2>
+            <div class="inline-grid two">
+              <div><div class="label">Jog steps</div><input type="number" id="cutJogSteps" value="80" min="1" step="1" /></div>
+              <div><div class="label">Homing & limit check</div><button class="ghost" id="homeCutBtn">HOME CUTTER</button></div>
+            </div>
+            <div class="control-grid">
+              <button class="warning" id="cutCloseBtn">MOVE CLOSE</button>
+              <button class="info" id="cutOpenBtn">MOVE OPEN</button>
+              <button class="danger" id="cutOnceBtn">CUT ONCE</button>
+            </div>
+          </div>
+
+          <div class="card stack">
+            <h2>Calibration</h2>
+            <div class="inline-grid two">
+              <div><div class="label">Steps per mm</div><input type="number" id="stepsPerMmInput" value="80" min="0.01" step="0.01" /></div>
+              <div><div class="label">Save</div><button class="primary" id="saveCalibrationBtn">SAVE CALIBRATION</button></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const modules = {
+      workspace: document.getElementById("workspacePanel"),
+      picocut: document.getElementById("picoCutPanel")
+    };
+
+    function activateModule(name) {
+      Object.keys(modules).forEach((key) => {
+        modules[key].classList.toggle("active", key === name);
+      });
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.module === name);
+      });
+    }
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => activateModule(tab.dataset.module));
+    });
+
+    const els = {
+      machineName: document.getElementById("machineName"),
+      machineState: document.getElementById("machineState"),
+      networkMode: document.getElementById("networkMode"),
+      networkIp: document.getElementById("networkIp"),
+      userCodeState: document.getElementById("userCodeState"),
+      userCodeFile: document.getElementById("userCodeFile"),
+      codeEditor: document.getElementById("codeEditor"),
+      codeOutput: document.getElementById("codeOutput"),
+      stateText: document.getElementById("stateText"),
+      feedPosition: document.getElementById("feedPosition"),
+      cutPosition: document.getElementById("cutPosition"),
+      stepsPerMmRead: document.getElementById("stepsPerMmRead"),
+      stepsPerMmInput: document.getElementById("stepsPerMmInput"),
+      openLimitPill: document.getElementById("openLimitPill"),
+      closedLimitPill: document.getElementById("closedLimitPill"),
+      errorText: document.getElementById("errorText")
+    };
+
+    async function post(path, payload) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload || {})
+      });
+      return response.json();
+    }
+
+    function updateStatus(payload) {
+      const network = payload.network || {};
+      const userCode = payload.user_code || {};
+      els.machineName.textContent = payload.machine || "PICO-CARTRIDGE";
+      els.machineState.textContent = payload.state || "idle";
+      els.networkMode.textContent = network.mode || "AP";
+      els.networkIp.textContent = network.ip || "192.168.4.1";
+      els.userCodeState.textContent = userCode.state || "idle";
+      els.userCodeFile.textContent = userCode.filename || "user_code.py";
+      els.codeOutput.textContent = (userCode.output || []).join("\n") || "Ready.";
+      els.stateText.textContent = payload.state || "idle";
+      els.feedPosition.textContent = payload.feed_position || 0;
+      els.cutPosition.textContent = payload.cut_position || "UNKNOWN";
+      els.stepsPerMmRead.textContent = payload.steps_per_mm || 80;
+      els.stepsPerMmInput.value = payload.steps_per_mm || 80;
+      els.errorText.textContent = payload.error || "No active error.";
+      els.openLimitPill.classList.toggle("active", !!payload.open_limit);
+      els.closedLimitPill.classList.toggle("active", !!payload.closed_limit);
+    }
+
+    async function refreshStatus() {
+      try {
+        const response = await fetch("/api/status");
+        const status = await response.json();
+        updateStatus(status);
+      } catch (error) {
+        els.errorText.textContent = "Unable to reach local controller";
+      }
+    }
+
+    async function reloadCode() {
+      const response = await fetch("/api/code");
+      const payload = await response.json();
+      els.codeEditor.value = payload.code || "";
+      els.userCodeFile.textContent = payload.filename || "user_code.py";
+      els.codeOutput.textContent = ((payload.user_code && payload.user_code.output) || []).join("\n") || "Ready.";
+    }
+
+    async function runAction(action) {
+      const result = await action();
+      if (result && result.status) {
+        updateStatus(result.status);
+      }
+      if (result && result.user_code) {
+        els.userCodeState.textContent = result.user_code.state || "idle";
+        els.codeOutput.textContent = (result.user_code.output || []).join("\n") || "Ready.";
+      }
+      refreshStatus();
+    }
+
+    document.getElementById("saveCodeBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/code", { code: els.codeEditor.value }));
+    });
+    document.getElementById("runCodeBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/run-code"));
+    });
+    document.getElementById("stopCodeBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/stop-code"));
+    });
+    document.getElementById("reloadCodeBtn").addEventListener("click", reloadCode);
+
+    document.getElementById("startBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/start", {
+        length_mm: Number(document.getElementById("lengthMm").value),
+        quantity: Number(document.getElementById("quantity").value),
+        speed: Number(document.getElementById("speed").value),
+        material: document.getElementById("material").value
+      }));
+    });
+    document.getElementById("pauseBtn").addEventListener("click", async () => { await runAction(() => post("/api/pause")); });
+    document.getElementById("resumeBtn").addEventListener("click", async () => { await runAction(() => post("/api/resume")); });
+    document.getElementById("stopBtn").addEventListener("click", async () => { await runAction(() => post("/api/stop")); });
+    document.getElementById("feedForwardBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/jog-feed", {
+        steps: Number(document.getElementById("feedJogSteps").value),
+        direction: "forward"
+      }));
+    });
+    document.getElementById("feedBackBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/jog-feed", {
+        steps: Number(document.getElementById("feedJogSteps").value),
+        direction: "reverse"
+      }));
+    });
+    document.getElementById("zeroFeedBtn").addEventListener("click", async () => { await runAction(() => post("/api/zero-feed")); });
+    document.getElementById("cutCloseBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/jog-cut", {
+        steps: Number(document.getElementById("cutJogSteps").value),
+        direction: "close"
+      }));
+    });
+    document.getElementById("cutOpenBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/jog-cut", {
+        steps: Number(document.getElementById("cutJogSteps").value),
+        direction: "open"
+      }));
+    });
+    document.getElementById("cutOnceBtn").addEventListener("click", async () => { await runAction(() => post("/api/cut-once")); });
+    document.getElementById("homeCutBtn").addEventListener("click", async () => { await runAction(() => post("/api/home-cut")); });
+    document.getElementById("saveCalibrationBtn").addEventListener("click", async () => {
+      await runAction(() => post("/api/calibrate", {
+        steps_per_mm: Number(document.getElementById("stepsPerMmInput").value)
+      }));
+    });
+
+    reloadCode();
+    refreshStatus();
+    setInterval(refreshStatus, 700);
+  </script>
+</body>
+</html>

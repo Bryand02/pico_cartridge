@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pico Cartridge</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow" data-i18n="heroEyebrow">Plataforma modular</p>
+        <h1>Pico Cartridge</h1>
+        <p class="hero-copy" data-i18n="heroCopy">
+          Dashboard base para diferentes experiencias. PICO-CUT solo aparece cuando lo eliges como modulo activo.
+        </p>
+      </div>
+      <div class="hero-side">
+        <div class="language-box">
+          <label for="languageSelect" data-i18n="languageLabel">Idioma</label>
+          <select id="languageSelect">
+            <option value="es">Espanol</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="language-box">
+          <label for="programSelect" data-i18n="programSelectLabel">Modulo activo</label>
+          <select id="programSelect">
+            <option value="generic">Generic</option>
+            <option value="pico-cut">PICO-CUT</option>
+            <option value="sensors-lab">Sensors Lab</option>
+            <option value="motion-lab">Motion Lab</option>
+          </select>
+        </div>
+        <div class="hero-badge">
+          <span class="badge-title" data-i18n="activeProgramLabel">Programa</span>
+          <strong id="activeProgram">Generic</strong>
+        </div>
+      </div>
+    </header>
+
+    <main class="dashboard">
+      <aside class="panel panel-devices">
+        <div class="panel-header">
+          <h2 data-i18n="devicesTitle">Dispositivos</h2>
+          <button id="refreshDevicesBtn" class="ghost" data-i18n="refreshBtn">Actualizar</button>
+        </div>
+        <div id="deviceList" class="device-list"></div>
+      </aside>
+
+      <section class="panel panel-status">
+        <div class="panel-header">
+          <h2 data-i18n="statusTitle">Estado</h2>
+        </div>
+        <div class="status-card">
+          <div class="status-row"><span data-i18n="statusDevice">Dispositivo</span><strong id="statusDeviceId">Sin seleccionar</strong></div>
+          <div class="status-row"><span data-i18n="statusState">Estado</span><strong id="statusState">offline</strong></div>
+          <div class="status-row"><span data-i18n="statusProgram">Programa</span><strong id="statusProgram">-</strong></div>
+          <div class="status-row"><span data-i18n="statusIp">IP</span><strong id="statusIp">-</strong></div>
+          <div class="status-row"><span data-i18n="statusLastSeen">Ultima senal</span><strong id="statusLastSeen">-</strong></div>
+        </div>
+      </section>
+
+      <section class="panel panel-module">
+        <div class="panel-header">
+          <div>
+            <h2 id="moduleTitle" data-i18n="genericTitle">Modulo generico</h2>
+            <p id="moduleCopy" class="panel-copy" data-i18n="genericCopy">
+              Selecciona un modulo para cargar su interfaz especializada. Pico Cartridge no debe forzar una sola experiencia.
+            </p>
+          </div>
+        </div>
+
+        <div id="genericPanel" class="generic-panel">
+          <div class="generic-card">
+            <h3 data-i18n="genericCardTitle">Base versatil</h3>
+            <p data-i18n="genericCardCopy">
+              Este espacio queda libre para el modulo que elijas. Si seleccionas PICO-CUT, aparecerá aqui la web embebida de la Pico W.
+            </p>
+          </div>
+        </div>
+
+        <div id="picoCutPanel" class="pico-cut-panel hidden">
+          <div class="embed-actions">
+            <input id="embedUrlInput" type="text" placeholder="http://192.168.x.x/" data-i18n-placeholder="embedUrlPlaceholder" />
+            <button id="loadEmbedBtn" class="accent" data-i18n="loadEmbedBtn">Cargar</button>
+            <button id="openEmbedBtn" class="ghost" data-i18n="openEmbedBtn">Abrir aparte</button>
+          </div>
+          <div class="embed-frame-wrap">
+            <iframe id="picoCutFrame" title="PICO-CUT Embedded"></iframe>
+            <div id="embedEmptyState" class="embed-empty-state">
+              <strong data-i18n="embedEmptyTitle">Esperando una Pico W con PICO-CUT</strong>
+              <span data-i18n="embedEmptyCopy">Cuando haya una IP disponible, cargaremos aqui la web local servida por la propia Pico.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel panel-console">
+        <div class="panel-header">
+          <h2 data-i18n="consoleTitle">Consola / Logs</h2>
+          <button id="clearConsoleBtn" class="ghost" data-i18n="clearConsoleBtn">Limpiar</button>
+        </div>
+        <div id="consoleLog" class="console-log"></div>
+      </section>
+    </main>
+  </div>
+
+  <template id="deviceItemTemplate">
+    <button class="device-item">
+      <span class="device-dot"></span>
+      <span class="device-copy">
+        <strong class="device-id"></strong>
+        <small class="device-meta"></small>
+      </span>
+    </button>
+  </template>
+
+  <script src="./app.js"></script>
+</body>
+</html>

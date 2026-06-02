@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+*.pyc
+config.json
+server/server.out.log
+server/server.err.log
