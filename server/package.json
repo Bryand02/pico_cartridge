@@ -1,0 +1,16 @@
+{
+  "name": "pico-cartridge-server",
+  "version": "0.1.0",
+  "description": "Servidor educativo para gestionar Raspberry Pi Pico W mediante MQTT y una interfaz web.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "aedes": "^0.51.3",
+    "express": "^4.21.2",
+    "mqtt": "^5.10.4",
+    "ws": "^8.18.0"
+  }
+}
